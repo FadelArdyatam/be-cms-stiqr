@@ -30,15 +30,15 @@ export async function getMerchantActivity(request: FastifyRequest, reply: Fastif
 	reply.send({ message: 'Merchant activity', data })
 }
 
-export async function updateMerchantIsKol(request: FastifyRequest, reply: FastifyReply) {
-	const { id } = request.params as any
-	const { is_kol } = (request.body as any) || {}
-	if (typeof is_kol !== 'boolean') {
-		return reply.code(400).send({ message: 'is_kol must be boolean' })
-	}
-	await repo.updateIsKolByMerchantId(id, is_kol)
-	reply.send({ message: 'Merchant is_kol updated', data: { id, is_kol } })
-}
+// export async function updateMerchantIsKol(request: FastifyRequest, reply: FastifyReply) {
+// 	const { id } = request.params as any
+// 	const { is_kol } = (request.body as any) || {}
+// 	if (typeof is_kol !== 'boolean') {
+// 		return reply.code(400).send({ message: 'is_kol must be boolean' })
+// 	}
+// 	await repo.updateIsKolByMerchantId(id, is_kol)
+// 	reply.send({ message: 'Merchant is_kol updated', data: { id, is_kol } })
+// }
 
 
 export async function getMerchantTransactionLogs(request: FastifyRequest, reply: FastifyReply) {

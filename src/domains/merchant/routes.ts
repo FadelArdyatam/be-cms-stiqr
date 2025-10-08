@@ -4,7 +4,7 @@ import {
 	getMerchantList, 
 	getMerchantDetail,
 	getMerchantActivity, 
-	updateMerchantIsKol, 
+	// updateMerchantIsKol, 
 	getMerchantTransactionLogs,
 	getMerchantTransactionSummary
 } from './handler'
@@ -19,7 +19,7 @@ const merchant: FastifyPluginAsync = async (fastify: FastifyInstance) => {
 
 	fastify.get('/:id', { preHandler: [authenticate], handler: getMerchantDetail })
 	fastify.get('/:id/activity', { preHandler: [authenticate], handler: getMerchantActivity })
-	fastify.put('/:id/is-kol', { preHandler: [authenticate], handler: updateMerchantIsKol })
+	//fastify.put('/:id/is-kol', { preHandler: [authenticate], handler: updateMerchantIsKol })
 
 	fastify.get('/:id/transaction-logs', {
 		preHandler: [authenticate], 

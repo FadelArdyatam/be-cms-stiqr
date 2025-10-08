@@ -19,7 +19,7 @@ export default class MerchantRepository extends BaseRepository {
 		params.push(offset);
 
 		const rows = await this.query(
-			`SELECT m.id, m.name, u.email, m.category, m.created_at, m.updated_at, m.is_kol, m.referral_code
+			`SELECT m.id, m.name, u.email, m.category, m.created_at, m.updated_at
 			 FROM "Merchant" m
 			 INNER JOIN "User" u ON m.user_id = u.id
 			 ${where}
@@ -38,29 +38,29 @@ export default class MerchantRepository extends BaseRepository {
 		return { rows: rows.rows, total: parseInt(countRes.rows[0].count) };
 	}
 
-	async updateIsKolByMerchantId(merchant_id: string, isKol: boolean) {
-		return await this.query(
-			`UPDATE "Merchant" SET is_kol = $1, updated_at = NOW() WHERE id = $2`,
-			[isKol, merchant_id]
-		);
-	}
+	// async updateIsKolByMerchantId(merchant_id: string, isKol: boolean) {
+	// 	return await this.query(
+	// 		`UPDATE "Merchant" SET is_kol = $1, updated_at = NOW() WHERE id = $2`,
+	// 		[isKol, merchant_id]
+	// 	);
+	// }
 
 	// removed updateReferralCommission from MerchantRepository
 
 	async getMerchantById(id: string) {
 		const res = await this.query(
-			`SELECT m.id, m.name, u.email, m.category, m.created_at, m.updated_at, m.is_kol, m.referral_code,
-				qs.status as qris_status, qs.updated_at as qris_updated_at
-			 FROM "Merchant" m
-			 INNER JOIN "User" u ON m.user_id = u.id
-			 LEFT JOIN LATERAL (
-				SELECT status, updated_at
-				FROM "Qris_Submission" s
-				WHERE s.merchant_id = m.id
-				ORDER BY updated_at DESC NULLS LAST
-				LIMIT 1
-			 ) qs ON true
-			 WHERE m.id = $1`,
+			`SELECT m.id, m.name, u.email, m.category, m.created_at, m.updated_at,
+       qs.status as qris_status, qs.updated_at as qris_updated_at
+		FROM "Merchant" m
+		INNER JOIN "User" u ON m.user_id = u.id
+		LEFT JOIN LATERAL (
+		    SELECT status, updated_at
+		    FROM "Qris_Submission" s
+		    WHERE s.merchant_id = m.id
+		    ORDER BY updated_at DESC NULLS LAST
+		    LIMIT 1
+		) qs ON true
+		WHERE m.id = $1`,
 			[id]
 		);
 		return res.rows[0] || null;
@@ -125,41 +125,42 @@ export default class MerchantRepository extends BaseRepository {
 				withdrawals_amount: parseInt(withdrawals.rows[0].amount),
 			};
 		}
+		console.log(result);
 		return result;
 	}
-	
+
 	async getMerchantTransactionLogs(
 		query: MerchantTransactionLogQuery
-	  ): Promise<MerchantTransactionLogResult> {
+	): Promise<MerchantTransactionLogResult> {
 		const {
-		  merchant_id,
-		  page = 1,
-		  limit = 20,
-		  start_date,
-		  end_date,
-		  type = 'ALL',
-		  status,
-		  search,
-		  sort = 'desc',
+			merchant_id,
+			page = 1,
+			limit = 20,
+			start_date,
+			end_date,
+			type = 'ALL',
+			status,
+			search,
+			sort = 'desc',
 		} = query
-	  
+
 		// Param stabil untuk UNION
 		// $1 = merchant_id, $2 = start_date, $3 = end_date, $4 = status pattern
 		const baseParams: any[] = [
-		  merchant_id,
-		  start_date ?? null,
-		  end_date ?? null,
-		  status ? `%${status}%` : null,
+			merchant_id,
+			start_date ?? null,
+			end_date ?? null,
+			status ? `%${status}%` : null,
 		]
-	  
+
 		const typeFilter = (alias: string) => {
-		  if (type === 'ALL' || !type) return ''
-		  if (type === 'QRIS') return ` AND ${alias}.payment_method ILIKE '%QRIS%'`
-		  if (type === 'PPOB') return '' // sudah tabel Purchase
-		  if (type === 'SETTLEMENT') return '' // sudah tabel Settlement
-		  return ''
+			if (type === 'ALL' || !type) return ''
+			if (type === 'QRIS') return ` AND ${alias}.payment_method ILIKE '%QRIS%'`
+			if (type === 'PPOB') return '' // sudah tabel Purchase
+			if (type === 'SETTLEMENT') return '' // sudah tabel Settlement
+			return ''
 		}
-	  
+
 		const unionSql = `
 		(
 		  SELECT
@@ -215,21 +216,21 @@ export default class MerchantRepository extends BaseRepository {
 			${type && type !== 'ALL' && type !== 'SETTLEMENT' ? 'AND 1=0' : ''}
 		)
 		`
-	  
+
 		const offset = (page - 1) * limit
 		const outerWhere: string[] = []
 		const outerParams: any[] = []
 		let outerIdx = baseParams.length + 1
-	  
+
 		if (search) {
-		  outerWhere.push(`(source_id ILIKE $${outerIdx} OR COALESCE(description,'') ILIKE $${outerIdx})`)
-		  outerParams.push(`%${search}%`)
-		  outerIdx++
+			outerWhere.push(`(source_id ILIKE $${outerIdx} OR COALESCE(description,'') ILIKE $${outerIdx})`)
+			outerParams.push(`%${search}%`)
+			outerIdx++
 		}
-	  
+
 		const orderBy = (sort || '').toLowerCase() === 'asc' ? 'ASC' : 'DESC'
 		const outerWhereSql = outerWhere.length ? `WHERE ${outerWhere.join(' AND ')}` : ''
-	  
+
 		const pagedSql = `
 		  WITH unioned AS (
 			${unionSql}
@@ -241,7 +242,7 @@ export default class MerchantRepository extends BaseRepository {
 		  ORDER BY created_at ${orderBy}
 		  LIMIT ${limit} OFFSET ${offset}
 		`
-	  
+
 		const countSql = `
 		  WITH unioned AS (
 			${unionSql}
@@ -250,14 +251,14 @@ export default class MerchantRepository extends BaseRepository {
 		  FROM unioned
 		  ${outerWhereSql}
 		`
-	  
+
 		const dataRes = await this.query(pagedSql, [...baseParams, ...outerParams])
 		const countRes = await this.query(countSql, [...baseParams, ...outerParams])
 		const total = parseInt(countRes.rows[0]?.count || '0', 10)
-	  
+
 		return { rows: dataRes.rows, total, page, limit }
-	  }
-	  
+	}
+
 	async getMerchantTransactionSummary(merchantId: string, start_date?: string, end_date?: string) {
 		const params: any[] = [merchantId]
 		let idx = 2
